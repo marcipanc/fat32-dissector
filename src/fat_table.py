@@ -1,6 +1,4 @@
-from constants import BYTE_ORDER
-
-ClusterID = int
+from constants import BYTE_ORDER, ClusterID
 
 
 def _get_next(data: bytes, cl: ClusterID) -> ClusterID | None:

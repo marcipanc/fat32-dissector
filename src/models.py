@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from constants import BYTE_ORDER, FAT12, FAT16, FAT32
+from constants import BYTE_ORDER, FAT12, FAT16, FAT32, ClusterID
 
 
 @dataclass
@@ -64,3 +64,25 @@ class VolumeInfo:
             root_clus=root_clus,
             fat_type=fat_type,
         )
+
+
+class Volume:
+    def __init__(self, image_path: str):
+        self.image_path = image_path
+        self.f = open(image_path, "rb")
+        self.info = VolumeInfo.from_bytes(self.f.read(512))
+        fat_offset = self.info.bytes_per_sec * self.info.fat_start_sector
+        self.f.seek(fat_offset)
+        self.fat_data = self.f.read(
+            self.info.fat_size_sectors * self.info.bytes_per_sec
+        )
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.f.close()
+
+    def _read_cluster(self, cl: ClusterID) -> bytes: ...
+
+    def read_file(self, clusters: list[ClusterID]) -> bytes: ...
