@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from src.constants import BYTE_ORDER, FAT12, FAT16, FAT32, ClusterID
+from src.fat_table import get_chain
 
 
 @dataclass
@@ -84,12 +85,25 @@ class Volume:
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.f.close()
 
-    def _read_cluster(self, cl: ClusterID) -> bytes:
+    def _read_cluster(self, cluster: ClusterID) -> bytes:
         cluster_size = self.info.bytes_per_sec * self.info.sec_per_clus
         offset = (self.info.first_data_sector * self.info.bytes_per_sec) + (
-            cl - 2
+            cluster - 2
         ) * cluster_size
         self.f.seek(offset)
         return self.f.read(cluster_size)
 
-    def read_file(self, clusters: list[ClusterID]) -> bytes: ...
+    def read_file(self, cluster: ClusterID, size: int) -> bytes:
+        data = bytearray()
+        remaining = size
+
+        for cl in get_chain(self.fat_data, cluster):
+            if remaining <= 0:
+                break
+
+            chunk = self._read_cluster(cl)
+            take = min(len(chunk), remaining)
+            data.extend(chunk[:take])
+            remaining -= take
+
+        return bytes(data)
