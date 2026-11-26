@@ -1,7 +1,7 @@
 from collections.abc import Generator
 
 from src.constants import BYTE_ORDER, ClusterID
-from src.models import DirEntry
+from src.dir_entry import DirEntry
 
 
 def _get_next(data: bytes, cl: ClusterID) -> ClusterID | None:
