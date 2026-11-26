@@ -36,7 +36,7 @@ def get_chain(data: bytes, start_cl: ClusterID) -> list[ClusterID]:
     return chain
 
 
-def parse_directory(data: bytes) -> Generator[DirEntry]:
+def get_dir_entries(data: bytes) -> Generator[DirEntry]:
     for i in range(0, len(data), 32):
         try:
             entry = DirEntry.from_bytes(data[i : i + 32])
