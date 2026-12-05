@@ -1,36 +1,73 @@
-import argparse
 import curses
+import locale
+import sys
 
-from volume import Volume
-
-
-def draw_screen(): ...
-
-
-def handle_key(key: str): ...
+from browser.browser import Browser
+from src.volume import Volume
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(
-        prog="python dissector.py",
-        description="A simple utility for viewing FAT32 files and directory listings",
-    )
-
-    parser.add_argument("IMAGE", type=str, help="Path to FAT32 image")
-
-    args = parser.parse_args()
-    return args
+def put(scr, y, x, text, attr=0):
+    try:
+        scr.addstr(y, x, text, attr)
+    except curses.error:
+        pass
 
 
-def main(stdscr):
-    args = parse_args()
+def draw_list(scr, y, x, h, w, entries, cursor):
+    top = max(0, min(cursor - h // 2, len(entries) - h))
+    for row, e in enumerate(entries[top : top + h]):
+        name = e.full_name + ("/" if e.is_dir else "")
+        attr = curses.A_REVERSE if top + row == cursor else 0
+        put(scr, y + row, x, name[: w - 1].ljust(w - 1), attr)
 
-    with Volume(args.image) as vol:
-        while True:
-            draw_screen()
-            key = stdscr.getch()
-            handle_key(key)
+
+def draw(scr, b):
+    scr.erase()
+    h, w = scr.getmaxyx()
+    c1, c2 = w // 3, w // 3
+    body = h - 1
+
+    if b.parent:
+        draw_list(scr, 0, 0, body, c1, b.parent.entries, b.parent.cursor)
+    draw_list(scr, 0, c1, body, c2, b.current.entries, b.current.cursor)
+
+    for r, line in enumerate(b.preview.lines[:body]):
+        put(scr, r, c1 + c2, line[: w - c1 - c2 - 1])
+
+    sel = b.selected
+    status = f"{sel.full_name}  {sel.size} B" if sel else "(empty)"
+    put(scr, h - 1, 0, status.ljust(w - 1), curses.A_REVERSE)
+
+
+def run(scr, browser):
+    curses.curs_set(0)
+    init_colors()
+    while True:
+        draw(scr, browser)
+        key = scr.getch()
+        if key == ord("q"):
+            break
+        elif key in (ord("j"), curses.KEY_DOWN):
+            browser.move(1)
+        elif key in (ord("k"), curses.KEY_UP):
+            browser.move(-1)
+        elif key in (ord("l"), curses.KEY_RIGHT, 10):  # 10 = Enter
+            browser.enter()
+        elif key in (ord("h"), curses.KEY_LEFT):
+            browser.leave()
+
+
+def init_colors():
+    if not curses.has_colors():
+        return
+    curses.start_color()
+    curses.use_default_colors()
+    curses.init_pair(1, curses.COLOR_BLUE, -1)
+    curses.init_pair(2, curses.COLOR_RED, -1)
+    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_CYAN)
 
 
 if __name__ == "__main__":
-    main(...)
+    locale.setlocale(locale.LC_ALL, "")
+    with Volume(sys.argv[1]) as vol:
+        curses.wrapper(run, Browser(vol))
