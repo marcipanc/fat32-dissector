@@ -93,9 +93,40 @@ class Browser:
         except ValueError as ex:
             return Preview("error", [str(ex)])
 
-    def move(self, delta: int) -> None: ...
-    def enter(self) -> None: ...
-    def leave(self) -> None: ...
+    def move(self, delta: int) -> None:
+        self._preview = None
+        if delta == 0:
+            return
+
+        if delta < 0:
+            if self.current.cursor == 0:
+                return
+            self.current.cursor -= 1
+        else:
+            if self.current.cursor >= len(self.current.entries) - 1:
+                return
+            self.current.cursor += 1
+
+    def enter(self) -> None:
+        self._preview = None
+        sel = self.selected
+
+        if not sel:
+            return
+
+        if not sel.is_dir:
+            return
+
+        new_frame = Frame(sel, self._list(sel.get_start_cluster()), 0)
+
+        self.stack.append(new_frame)
+
+    def leave(self) -> None:
+        if len(self.stack) == 1:
+            return
+
+        self._preview = None
+        self.stack.pop()
 
     def _list(self, cluster: int) -> list[DirEntry]:
         data = b"".join(self.vol.iter_file(cluster))
