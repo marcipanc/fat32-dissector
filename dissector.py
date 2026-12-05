@@ -40,7 +40,9 @@ def draw(scr, b):
         put(scr, r + 1, c1 + c2, line[: w - c1 - c2 - 1])
 
     sel = b.selected
-    status = f"{sel.full_name}  {sel.size} B" if sel else "(empty)"
+    size = f"size: {sel.size} B" if sel else "(empty)"
+    attrs = "attr: " + b.selected_attr
+    status = size + "  " + attrs
     put(scr, h - 1, 0, status.ljust(w - 1), curses.A_REVERSE)
 
 
