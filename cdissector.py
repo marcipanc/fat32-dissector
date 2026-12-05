@@ -134,10 +134,21 @@ def cmd_hex(vol: Volume, args) -> None:
         print(line)
 
 
-def copy_file(vol: Volume, entry: DirEntry, dest: Path):
-    with open(dest, "wb") as f:
-        for cluster in vol.iter_file(entry.get_start_cluster(), entry.size):
-            f.write(cluster)
+def safe_name(name: str) -> str:
+    if not name or "/" in name or "\\" in name or "\0" in name:
+        raise ValueError(f"Unsafe file name in image: {name!r}")
+    return name
+
+
+def copy_file(vol: Volume, entry: DirEntry, dest: Path) -> None:
+    f = open(dest, "xb")
+    try:
+        with f:
+            for chunk in vol.iter_file(entry.get_start_cluster(), entry.size):
+                f.write(chunk)
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
 
 
 def copy_dir(vol: Volume, cluster: int, dest: Path, visited: set[int]) -> None:
@@ -145,28 +156,35 @@ def copy_dir(vol: Volume, cluster: int, dest: Path, visited: set[int]) -> None:
         raise ValueError(f"Directory loop detected at cluster {cluster}")
     visited.add(cluster)
 
-    dest.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(exist_ok=True)
 
     for e in list_dir(vol, cluster):
-        p = dest / e.full_name
+        p = dest / safe_name(e.full_name)
         if e.is_dir:
-            copy_dir(vol, e.get_start_cluster(), dest, visited)
+            copy_dir(vol, e.get_start_cluster(), p, visited)
         else:
             copy_file(vol, e, p)
 
 
 def cmd_copy(vol: Volume, args) -> None:
     entry = find_entry(vol, args.path)
-    if not entry:
-        raise ValueError(f"No such file or directory: {args.path}")
+    dest = Path(args.dest)
 
-    if entry.is_dir:
-        if not args.recursively:
+    if entry is None or entry.is_dir:
+        if not args.recursive:
             raise ValueError(f"Is a directory: {args.path} (use -r)")
-        copy_dir(vol, entry.get_start_cluster(), args.dest, set())
 
+        if entry is None:
+            cluster = vol.info.root_clus  # whole image: copy its contents into dest
+        else:
+            cluster = entry.get_start_cluster()
+            if dest.is_dir():  # like cp -r: existing dest -> dest/NAME
+                dest = dest / safe_name(entry.full_name)
+        copy_dir(vol, cluster, dest, set())
     else:
-        copy_file(vol, entry, args.dest)
+        if dest.is_dir():
+            dest = dest / safe_name(entry.full_name)
+        copy_file(vol, entry, dest)
 
 
 def parse_args():
@@ -212,7 +230,7 @@ def parse_args():
     copy.add_argument("dest", help="Destination path on host")
     copy.add_argument(
         "-r",
-        "--recursively",
+        "--recursive",
         action="store_true",
         help="Copy directory recursively",
     )
