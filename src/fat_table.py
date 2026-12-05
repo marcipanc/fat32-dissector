@@ -1,4 +1,4 @@
-from collections.abc import Generator
+from collections.abc import Iterator
 
 from src.constants import BYTE_ORDER, ClusterID
 from src.dir_entry import DirEntry
@@ -20,23 +20,22 @@ def _get_next(data: bytes, cl: ClusterID) -> ClusterID | None:
     return val
 
 
-def get_chain(data: bytes, start_cl: ClusterID) -> list[ClusterID]:
+def get_chain(data: bytes, start_cl: ClusterID) -> Iterator[ClusterID]:
     visited = set()
-    chain = []
     curr = start_cl
 
     while curr is not None:
         if curr in visited:
             raise ValueError(f"Corrupted chain at {curr}")
 
-        chain.append(curr)
         visited.add(curr)
+
+        yield curr
+
         curr = _get_next(data, curr)
 
-    return chain
 
-
-def get_dir_entries(data: bytes) -> Generator[DirEntry]:
+def get_dir_entries(data: bytes) -> Iterator[DirEntry]:
     for i in range(0, len(data), 32):
         try:
             entry = DirEntry.from_bytes(data[i : i + 32])

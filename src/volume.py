@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from src.constants import BYTE_ORDER, FAT12, FAT16, FAT32, ClusterID
@@ -93,17 +94,15 @@ class Volume:
         self.f.seek(offset)
         return self.f.read(cluster_size)
 
-    def read_file(self, cluster: ClusterID, size: int) -> bytes:
-        data = bytearray()
+    def iter_file(self, cluster: ClusterID, size: int | None = None) -> Iterator[bytes]:
         remaining = size
 
         for cl in get_chain(self.fat_data, cluster):
-            if remaining <= 0:
+            if remaining is not None and remaining <= 0:
                 break
 
             chunk = self._read_cluster(cl)
-            take = min(len(chunk), remaining)
-            data.extend(chunk[:take])
-            remaining -= take
-
-        return bytes(data)
+            if remaining is not None:
+                chunk = chunk[:remaining]
+                remaining -= len(chunk)
+            yield chunk
