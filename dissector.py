@@ -4,7 +4,7 @@ import curses
 import locale
 import sys
 
-from browser.browser import Browser
+from browser import Browser
 from src.volume import Volume
 
 
@@ -85,6 +85,7 @@ if __name__ == "__main__":
         print("Usage: ./dissector.py IMAGEFILE")
         print("h,j,k,l - moving (alt. arrows + enter), q - exit ")
         sys.exit()
+
     try:
         with Volume(sys.argv[1]) as vol:
             curses.wrapper(run, Browser(vol))
