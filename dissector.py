@@ -89,6 +89,5 @@ if __name__ == "__main__":
     try:
         with Volume(sys.argv[1]) as vol:
             curses.wrapper(run, Browser(vol))
-    except OSError:
-        print("Usage: ./dissector.py IMAGEFILE")
-        print("Image path is incorrect")
+    except (ValueError, OSError) as ex:
+        print(f"Error: {ex}", file=sys.stderr)

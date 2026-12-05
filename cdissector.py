@@ -184,7 +184,6 @@ def main() -> int:
     except (OSError, ValueError) as ex:
         print(f"Error: {ex}", file=sys.stderr)
         return 1
-
     return 0
 
 
