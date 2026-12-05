@@ -27,12 +27,17 @@ def draw(scr, b):
     c1, c2 = w // 3, w // 3
     body = h - 1
 
-    if b.parent:
-        draw_list(scr, 0, 0, body, c1, b.parent.entries, b.parent.cursor)
-    draw_list(scr, 0, c1, body, c2, b.current.entries, b.current.cursor)
+    header_attr = curses.color_pair(1) | curses.A_BOLD
 
+    if b.parent:
+        put(scr, 0, 0, "PARENT".ljust(c1), header_attr)
+        draw_list(scr, 1, 0, body, c1, b.parent.entries, b.parent.cursor)
+    put(scr, 0, c1, "DIRECTORY", header_attr)
+    draw_list(scr, 1, c1, body, c2, b.current.entries, b.current.cursor)
+
+    put(scr, 0, c1 + c2, "PREVIEW", header_attr)
     for r, line in enumerate(b.preview.lines[:body]):
-        put(scr, r, c1 + c2, line[: w - c1 - c2 - 1])
+        put(scr, r + 1, c1 + c2, line[: w - c1 - c2 - 1])
 
     sel = b.selected
     status = f"{sel.full_name}  {sel.size} B" if sel else "(empty)"
