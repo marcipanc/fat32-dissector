@@ -126,6 +126,19 @@ class Browser:
         self._preview = None
         self.stack.pop()
 
+    def selected_attr(self) -> str:
+        sel = self.selected
+        if not sel:
+            return ""
+        if sel.is_dir:
+            return "DIR"
+        attrs = ""
+        attrs += "A" if sel.is_archive else " "
+        attrs += "R" if sel.is_read_only else " "
+        attrs += "H" if sel.is_hidden else " "
+        attrs += "S" if sel.is_system else " "
+        return attrs
+
     def _list(self, cluster: int) -> list[DirEntry]:
         data = b"".join(self.vol.iter_file(cluster))
         return sorted(
