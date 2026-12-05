@@ -2,6 +2,7 @@
 import argparse
 import sys
 from dataclasses import asdict
+from pathlib import Path
 
 from browser.browser import hexdump
 from src.dir_entry import DirEntry
@@ -133,6 +134,41 @@ def cmd_hex(vol: Volume, args) -> None:
         print(line)
 
 
+def copy_file(vol: Volume, entry: DirEntry, dest: Path):
+    with open(dest, "wb") as f:
+        for cluster in vol.iter_file(entry.get_start_cluster(), entry.size):
+            f.write(cluster)
+
+
+def copy_dir(vol: Volume, cluster: int, dest: Path, visited: set[int]) -> None:
+    if cluster in visited:
+        raise ValueError(f"Directory loop detected at cluster {cluster}")
+    visited.add(cluster)
+
+    dest.mkdir(parents=True, exist_ok=True)
+
+    for e in list_dir(vol, cluster):
+        p = dest / e.full_name
+        if e.is_dir:
+            copy_dir(vol, e.get_start_cluster(), dest, visited)
+        else:
+            copy_file(vol, e, p)
+
+
+def cmd_copy(vol: Volume, args) -> None:
+    entry = find_entry(vol, args.path)
+    if not entry:
+        raise ValueError(f"No such file or directory: {args.path}")
+
+    if entry.is_dir:
+        if not args.recursively:
+            raise ValueError(f"Is a directory: {args.path} (use -r)")
+        copy_dir(vol, entry.get_start_cluster(), args.dest, set())
+
+    else:
+        copy_file(vol, entry, args.dest)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         prog="./cdissector.py",
@@ -170,6 +206,17 @@ def parse_args():
         help=f"Number of bytes to show (default: {HEX_DEFAULT_BYTES})",
     )
     hexp.set_defaults(func=cmd_hex)
+
+    copy = sub.add_parser("cp", help="Copy file or directory to the host")
+    copy.add_argument("path", help="File path")
+    copy.add_argument("dest", help="Destination path on host")
+    copy.add_argument(
+        "-r",
+        "--recursively",
+        action="store_true",
+        help="Copy directory recursively",
+    )
+    copy.set_defaults(func=cmd_copy)
 
     args = parser.parse_args()
     return args
