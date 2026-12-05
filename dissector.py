@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import curses
 import locale
 import sys
@@ -76,5 +78,15 @@ def init_colors():
 
 if __name__ == "__main__":
     locale.setlocale(locale.LC_ALL, "")
-    with Volume(sys.argv[1]) as vol:
-        curses.wrapper(run, Browser(vol))
+    if len(sys.argv) != 2:
+        print("Usage: ./dissector.py IMAGEFILE")
+        sys.exit()
+    if sys.argv[1] in ("-h", "--help"):
+        print("Usage: ./dissector.py IMAGEFILE")
+        print("h,j,k,l - moving (alt. arrows + enter), q - exit ")
+        sys.exit()
+    try:
+        with Volume(sys.argv[1]) as vol:
+            curses.wrapper(run, Browser(vol))
+    except OSError:
+        print("Image path is incorrect")
