@@ -56,5 +56,21 @@ class DirEntry:
         e = self.ext.decode("ascii", errors="ignore").strip()
         return f"{n}.{e}" if e else n
 
+    @property
+    def is_read_only(self) -> bool:
+        return bool(self.attr & 0x01)
+
+    @property
+    def is_hidden(self) -> bool:
+        return bool(self.attr & 0x02)
+
+    @property
+    def is_system(self) -> bool:
+        return bool(self.attr & 0x04)
+
+    @property
+    def is_archive(self) -> bool:
+        return bool(self.attr & 0x20)
+
     def get_start_cluster(self):
         return (self.first_cluster_high << 16) | self.first_cluster_low
