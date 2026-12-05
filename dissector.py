@@ -20,6 +20,8 @@ def draw_list(scr, y, x, h, w, entries, cursor):
     for row, e in enumerate(entries[top : top + h]):
         name = e.full_name + ("/" if e.is_dir else "")
         attr = curses.A_REVERSE if top + row == cursor else 0
+        if e.is_dir:
+            attr |= curses.color_pair(1)
         put(scr, y + row, x, name[: w - 1].ljust(w - 1), attr)
 
 

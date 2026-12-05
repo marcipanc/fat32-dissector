@@ -143,5 +143,5 @@ class Browser:
         data = b"".join(self.vol.iter_file(cluster))
         return sorted(
             [e for e in get_dir_entries(data) if not e.is_dot_entry],
-            key=lambda e: e.full_name,
+            key=lambda e: (e.full_name, e.is_dir),
         )
