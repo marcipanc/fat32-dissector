@@ -4,7 +4,7 @@ import curses
 import locale
 import sys
 
-from browser import Browser
+from browser.browser import Browser
 from src.volume import Volume
 
 
@@ -90,4 +90,5 @@ if __name__ == "__main__":
         with Volume(sys.argv[1]) as vol:
             curses.wrapper(run, Browser(vol))
     except OSError:
+        print("Usage: ./dissector.py IMAGEFILE")
         print("Image path is incorrect")
