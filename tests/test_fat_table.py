@@ -5,24 +5,24 @@ from src.fat_table import get_chain, get_dir_entries
 
 def test_get_chain():
     fat = b"\x01\x00\x00\x00\x02\x00\x00\x00\xff\xff\xff\x0f"  # correct chain
-    assert get_chain(fat, 0) == [0, 1, 2]
+    assert list(get_chain(fat, 0)) == [0, 1, 2]
 
 
 def test_cycle():
     fat = b"\x01\x00\x00\x00\x00\x00\x00\x00"  # cycle chain
     with pytest.raises(ValueError):
-        get_chain(fat, 0)
+        list(get_chain(fat, 0))
 
 
 def test_bad():
     fat = b"\xf7\xff\xff\x0f"  # bad cluster
     with pytest.raises(ValueError):
-        get_chain(fat, 0)
+        list(get_chain(fat, 0))
 
 
 def test_eof():
-    assert get_chain(b"\xf8\xff\xff\x0f", 0) == [0]
-    assert get_chain(b"\xff\xff\xff\x0f", 0) == [0]
+    assert list(get_chain(b"\xf8\xff\xff\x0f", 0)) == [0]
+    assert list(get_chain(b"\xff\xff\xff\x0f", 0)) == [0]
 
 
 def make_entry(name: bytes, attr: int = 0x20) -> bytes:
